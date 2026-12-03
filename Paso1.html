@@ -112,32 +112,40 @@
     });
   });
 
+  function achicar(file) {
+    return new Promise((ok, fallo) => {
+      const img = new Image();
+      img.onload = () => {
+        const lado = 200;
+        const c = document.createElement('canvas');
+        c.width = lado;
+        c.height = lado;
+        const min = Math.min(img.width, img.height);
+        const sx = (img.width - min) / 2;
+        const sy = (img.height - min) / 2;
+        c.getContext('2d').drawImage(img, sx, sy, min, min, 0, 0, lado, lado);
+        URL.revokeObjectURL(img.src);
+        ok(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = () => fallo(new Error('imagen'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
   btnSiguiente.addEventListener('click', async () => {
     error.textContent = '';
-    const datos = new FormData();
-
-    if (archivo.files[0]) {
-      datos.append('foto', archivo.files[0]);
-    } else if (disenoElegido) {
-      datos.append('diseno', disenoElegido);
-    } else {
-      window.location.href = 'paso2.html';
-      return;
-    }
-
-    btnSiguiente.disabled = true;
     try {
-      const respuesta = await fetch('/foto', { method: 'POST', body: datos });
-      const resultado = await respuesta.json();
-      if (resultado.ok) {
-        window.location.href = resultado.redirigir;
+      if (archivo.files[0]) {
+        const valor = await achicar(archivo.files[0]);
+        sessionStorage.setItem('foto', JSON.stringify({ tipo: 'galeria', valor: valor }));
+      } else if (disenoElegido) {
+        sessionStorage.setItem('foto', JSON.stringify({ tipo: 'diseno', valor: disenoElegido }));
       } else {
-        error.textContent = resultado.error;
-        btnSiguiente.disabled = false;
+        sessionStorage.removeItem('foto');
       }
+      window.location.href = 'paso2.html';
     } catch (err) {
-      error.textContent = 'No se pudo conectar con el servidor.';
-      btnSiguiente.disabled = false;
+      error.textContent = 'No se pudo leer la imagen. Probá con otra.';
     }
   });
 </script>
