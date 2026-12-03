@@ -8,6 +8,7 @@ Uso:
 """
 import os
 import re
+import uuid
 from datetime import date, datetime
 
 import mysql.connector
@@ -19,11 +20,17 @@ from werkzeug.security import check_password_hash, generate_password_hash
 load_dotenv()
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-RAIZ = os.path.dirname(AQUI)  # carpeta donde están los .html y .css
+RAIZ = os.path.dirname(AQUI)
 EXTENSIONES_PERMITIDAS = {".html", ".css"}
+
+CARPETA_FOTOS = os.path.join(AQUI, "uploads")
+EXTENSIONES_FOTO = {".png", ".jpg", ".jpeg", ".webp"}
+DISENOS = {f"diseno{i}" for i in range(1, 8)}
+FOTO_POR_DEFECTO = {"tipo": "diseno", "valor": "diseno1"}
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "cambiame-por-una-clave-larga")
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 
 def conectar():
@@ -39,7 +46,7 @@ def parsear_fecha(texto):
     """Convierte DD/MM/AA en una fecha. Devuelve None si no es válida."""
     try:
         fecha = datetime.strptime(texto, "%d/%m/%y").date()
-        if fecha > date.today():  # "50" => 1950, no 2050
+        if fecha > date.today():
             fecha = fecha.replace(year=fecha.year - 100)
         return fecha
     except ValueError:
@@ -48,6 +55,38 @@ def parsear_fecha(texto):
 
 def error(mensaje, codigo=400):
     return jsonify(ok=False, error=mensaje), codigo
+
+
+@app.errorhandler(413)
+def foto_muy_pesada(_):
+    return error("La foto es muy pesada (máximo 5 MB).", 413)
+
+
+@app.post("/foto")
+def foto():
+    """Paso 1: guarda en la sesión la foto elegida (archivo o diseño)."""
+    archivo = request.files.get("foto")
+    diseno = request.form.get("diseno", "")
+
+    if archivo and archivo.filename:
+        ext = os.path.splitext(archivo.filename)[1].lower()
+        if ext not in EXTENSIONES_FOTO:
+            return error("Formato no válido. Usá png, jpg, jpeg o webp.")
+        os.makedirs(CARPETA_FOTOS, exist_ok=True)
+        nombre_archivo = f"{uuid.uuid4().hex}{ext}"
+        archivo.save(os.path.join(CARPETA_FOTOS, nombre_archivo))
+        session["foto"] = {"tipo": "galeria", "valor": nombre_archivo}
+    elif diseno in DISENOS:
+        session["foto"] = {"tipo": "diseno", "valor": diseno}
+    else:
+        return error("Subí una foto o elegí uno de los diseños.")
+
+    return jsonify(ok=True, redirigir="paso2.html")
+
+
+@app.get("/uploads/<nombre>")
+def foto_subida(nombre):
+    return send_from_directory(CARPETA_FOTOS, nombre)
 
 
 @app.post("/registro")
@@ -74,18 +113,23 @@ def registro():
     if not re.search(r"\d", clave) or not re.search(r"[A-Z]", clave):
         return error("La contraseña necesita al menos 1 número y 1 mayúscula.")
 
+    foto_elegida = session.get("foto", FOTO_POR_DEFECTO)
+
     con = None
     try:
         con = conectar()
         cur = con.cursor()
         cur.execute(
             "INSERT INTO usuarios "
-            "(nombre, apellido, fecha_nacimiento, mail, usuario, clave_hash, direccion) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            "(nombre, apellido, fecha_nacimiento, mail, usuario, clave_hash, direccion, "
+            "foto_tipo, foto_valor) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (nombre, apellido, fecha, mail, usuario,
-             generate_password_hash(clave), direccion),
+             generate_password_hash(clave), direccion,
+             foto_elegida["tipo"], foto_elegida["valor"]),
         )
         con.commit()
+        session.pop("foto", None)
         session["usuario_id"] = cur.lastrowid
     except mysql.connector.Error as e:
         if e.errno == errorcode.ER_DUP_ENTRY:
@@ -126,7 +170,6 @@ def login():
         if con is not None and con.is_connected():
             con.close()
 
-    # Mismo mensaje si el usuario no existe o la clave está mal (no revela cuál falló)
     if fila is None or not check_password_hash(fila[1], clave):
         return error("Usuario o contraseña incorrectos.", 401)
 
@@ -141,7 +184,6 @@ def inicio():
 
 @app.get("/<path:nombre>")
 def paginas(nombre):
-    # Solo se sirven .html y .css de la carpeta raíz (nunca backend/ ni el .env)
     if os.path.dirname(nombre) or os.path.splitext(nombre)[1] not in EXTENSIONES_PERMITIDAS:
         abort(404)
     return send_from_directory(RAIZ, nombre)
