@@ -9,7 +9,6 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="contenedor">
 <svg class="oculto" aria-hidden="true">
   <symbol id="persona" viewBox="0 0 100 100">
     <circle cx="50" cy="36" r="13" fill="none" stroke="currentColor" stroke-width="7"/>
@@ -53,37 +52,44 @@
   <p class="subtitulo">Seleccioná uno de nuestros diseños</p>
 
   <div class="franja" id="franja" role="group" aria-label="Diseños de avatar">
-    <button class="opcion av-1" type="button" aria-pressed="false" aria-label="Verde oscuro"><svg><use href="#persona"/></svg></button>
-    <button class="opcion av-2" type="button" aria-pressed="false" aria-label="Azul"><svg><use href="#persona"/></svg></button>
-    <button class="opcion av-3" type="button" aria-pressed="false" aria-label="Violeta"><svg><use href="#persona"/></svg></button>
-    <button class="opcion av-4" type="button" aria-pressed="false" aria-label="Salmón"><svg><use href="#persona"/></svg></button>
-    <button class="opcion av-5" type="button" aria-pressed="false" aria-label="Turquesa"><svg><use href="#persona"/></svg></button>
-    <button class="opcion av-6" type="button" aria-pressed="false" aria-label="Lima"><svg><use href="#persona"/></svg></button>
-    <button class="opcion av-7" type="button" aria-pressed="false" aria-label="Rosa"><svg><use href="#persona"/></svg></button>
+    <button class="opcion av-1" type="button" data-diseno="diseno1" aria-pressed="false" aria-label="Verde oscuro"><svg><use href="#persona"/></svg></button>
+    <button class="opcion av-2" type="button" data-diseno="diseno2" aria-pressed="false" aria-label="Azul"><svg><use href="#persona"/></svg></button>
+    <button class="opcion av-3" type="button" data-diseno="diseno3" aria-pressed="false" aria-label="Violeta"><svg><use href="#persona"/></svg></button>
+    <button class="opcion av-4" type="button" data-diseno="diseno4" aria-pressed="false" aria-label="Salmón"><svg><use href="#persona"/></svg></button>
+    <button class="opcion av-5" type="button" data-diseno="diseno5" aria-pressed="false" aria-label="Turquesa"><svg><use href="#persona"/></svg></button>
+    <button class="opcion av-6" type="button" data-diseno="diseno6" aria-pressed="false" aria-label="Lima"><svg><use href="#persona"/></svg></button>
+    <button class="opcion av-7" type="button" data-diseno="diseno7" aria-pressed="false" aria-label="Rosa"><svg><use href="#persona"/></svg></button>
   </div>
 
+  <p id="error" class="error" role="alert"></p>
+
   <nav class="acciones">
-    <a class="btn btn-atrás" type="button" href="index.html">
+    <a class="btn btn-atras" href="index.html">
       <svg width="40" height="18" viewBox="0 0 40 18" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M38 9H3M10 2 3 9l7 7"/></svg>
       Atrás
     </a>
-    <a href="paso2.html" class="btn btn-siguiente">Siguiente</a>
+    <button class="btn btn-siguiente" id="btnSiguiente" type="button">
+      Siguiente
       <svg width="40" height="18" viewBox="0 0 40 18" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h35M30 2l7 7-7 7"/></svg>
-    </a>
+    </button>
   </nav>
-</div>
 </main>
 
 <script>
   const grande = document.getElementById('avatarGrande');
   const opciones = document.querySelectorAll('.opcion');
   const archivo = document.getElementById('archivo');
+  const btnSiguiente = document.getElementById('btnSiguiente');
+  const error = document.getElementById('error');
   const iconoGrande = grande.innerHTML;
+  let disenoElegido = null;
 
   document.getElementById('btnPlus').addEventListener('click', () => archivo.click());
+
   archivo.addEventListener('change', () => {
     const f = archivo.files[0];
     if (!f) return;
+    disenoElegido = null;
     opciones.forEach(o => o.setAttribute('aria-pressed', 'false'));
     grande.style.background = '';
     grande.innerHTML = '';
@@ -93,10 +99,11 @@
     grande.appendChild(img);
   });
 
-
   opciones.forEach(op => {
     op.addEventListener('click', () => {
       const estilo = getComputedStyle(op);
+      archivo.value = '';
+      disenoElegido = op.dataset.diseno;
       opciones.forEach(o => o.setAttribute('aria-pressed', 'false'));
       op.setAttribute('aria-pressed', 'true');
       grande.innerHTML = iconoGrande;
@@ -104,7 +111,35 @@
       grande.querySelector('svg').style.color = estilo.getPropertyValue('--fg');
     });
   });
+
+  btnSiguiente.addEventListener('click', async () => {
+    error.textContent = '';
+    const datos = new FormData();
+
+    if (archivo.files[0]) {
+      datos.append('foto', archivo.files[0]);
+    } else if (disenoElegido) {
+      datos.append('diseno', disenoElegido);
+    } else {
+      window.location.href = 'paso2.html';
+      return;
+    }
+
+    btnSiguiente.disabled = true;
+    try {
+      const respuesta = await fetch('/foto', { method: 'POST', body: datos });
+      const resultado = await respuesta.json();
+      if (resultado.ok) {
+        window.location.href = resultado.redirigir;
+      } else {
+        error.textContent = resultado.error;
+        btnSiguiente.disabled = false;
+      }
+    } catch (err) {
+      error.textContent = 'No se pudo conectar con el servidor.';
+      btnSiguiente.disabled = false;
+    }
+  });
 </script>
-</div>
 </body>
 </html>
