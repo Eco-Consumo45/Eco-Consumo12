@@ -28,7 +28,7 @@
 
     <p class="bajada">Como segundo paso, completá tus datos.</p>
 
-    <form class="formulario" action="/registro" method="post">
+    <form class="formulario">
 
       <div class="fila">
         <div class="campo">
@@ -80,7 +80,7 @@
       <p id="error" role="alert" style="color:#b00020; margin:8px 0;"></p>
 
       <div class="acciones">
-        <button type="submit" class="boton">
+        <button type="submit" class="boton" id="btnEnviar">
           Siguiente
           <svg viewBox="0 0 40 16" width="40" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M1 8h37M31 1l7 7-7 7"/>
@@ -91,23 +91,99 @@
     </form>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = 'PEGA_AQUI_TU_URL';
+    const SUPABASE_KEY = 'PEGA_AQUI_TU_CLAVE_ANON';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     const form = document.querySelector('.formulario');
     const error = document.getElementById('error');
+    const btnEnviar = document.getElementById('btnEnviar');
+
+    function parsearFecha(texto) {
+      const m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(texto);
+      if (!m) return null;
+      const dia = Number(m[1]);
+      const mes = Number(m[2]);
+      let anio = 2000 + Number(m[3]);
+      let fecha = new Date(anio, mes - 1, dia);
+      if (fecha.getMonth() !== mes - 1 || fecha.getDate() !== dia) return null;
+      if (fecha > new Date()) {
+        anio -= 100;
+        fecha = new Date(anio, mes - 1, dia);
+        if (fecha.getMonth() !== mes - 1 || fecha.getDate() !== dia) return null;
+      }
+      return anio + '-' + String(mes).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+    }
+
+    function traducirError(msg) {
+      if (msg.includes('already registered')) return 'Ya existe una cuenta con ese mail.';
+      if (msg.includes('Database error')) return 'Ese nombre de usuario ya está en uso.';
+      if (msg.includes('at least')) return 'La contraseña necesita al menos 6 caracteres.';
+      return 'No se pudo crear la cuenta. Probá de nuevo.';
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       error.textContent = '';
+
+      const f = new FormData(form);
+      const nombre = f.get('nombre').trim();
+      const apellido = f.get('apellido').trim();
+      const mail = f.get('mail').trim();
+      const usuario = f.get('usuario').trim();
+      const clave = f.get('clave');
+      const direccion = f.get('direccion').trim();
+      const fecha = parsearFecha(f.get('nacimiento').trim());
+
+      if (!fecha) {
+        error.textContent = 'La fecha de nacimiento debe tener el formato DD/MM/AA.';
+        return;
+      }
+      if (!/\d/.test(clave) || !/[A-Z]/.test(clave)) {
+        error.textContent = 'La contraseña necesita al menos 1 número y 1 mayúscula.';
+        return;
+      }
+
+      const foto = JSON.parse(sessionStorage.getItem('foto') || 'null') || { tipo: 'diseno', valor: 'diseno1' };
+      const diseno = foto.tipo === 'diseno' ? foto.valor : 'diseno1';
+
+      btnEnviar.disabled = true;
       try {
-        const respuesta = await fetch('/registro', { method: 'POST', body: new FormData(form) });
-        const datos = await respuesta.json();
-        if (datos.ok) {
-          window.location.href = datos.redirigir;
-        } else {
-          error.textContent = datos.error;
+        const { data, error: errorAlta } = await sb.auth.signUp({
+          email: mail,
+          password: clave,
+          options: {
+            data: {
+              nombre: nombre,
+              apellido: apellido,
+              fecha_nacimiento: fecha,
+              usuario: usuario,
+              direccion: direccion,
+              foto_tipo: 'diseno',
+              foto_valor: diseno
+            }
+          }
+        });
+
+        if (errorAlta) {
+          error.textContent = traducirError(errorAlta.message);
+          btnEnviar.disabled = false;
+          return;
         }
+
+        if (foto.tipo === 'galeria' && data.session) {
+          await sb.from('perfiles')
+            .update({ foto_tipo: 'galeria', foto_valor: foto.valor })
+            .eq('id', data.user.id);
+        }
+
+        sessionStorage.removeItem('foto');
+        window.location.href = 'bienvenida.html';
       } catch (err) {
         error.textContent = 'No se pudo conectar con el servidor.';
+        btnEnviar.disabled = false;
       }
     });
   </script>
