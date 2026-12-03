@@ -28,7 +28,7 @@
 
     <p class="bajada">Como segundo paso, completá tus datos.</p>
 
-    <form class="formulario" action="/registro" method="post"novalite>
+    <form class="formulario" action="/registro" method="post">
 
       <div class="fila">
         <div class="campo">
@@ -44,7 +44,8 @@
       <div class="campo campo--fecha">
         <label for="nacimiento">Fecha de nacimiento</label>
         <input type="text" id="nacimiento" name="nacimiento" placeholder="DD/MM/AA"
-               inputmode="numeric" autocomplete="bday"
+               inputmode="numeric" autocomplete="bday" maxlength="8"
+               pattern="\d{2}/\d{2}/\d{2}" title="Formato DD/MM/AA" required>
       </div>
 
       <div class="campo campo--mail">
