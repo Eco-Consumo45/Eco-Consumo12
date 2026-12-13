@@ -1,114 +1,145 @@
-
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EcoConsumo - Agregar producto</title>
-<link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EcoConsumo - Agregar producto</title>
+
+    <link rel="stylesheet" href="pasos-de-publicacion.css">
 </head>
+
 <body>
 
-<main class="contenedor">
+    <main class="contenedor">
 
-<header class="encabezado">
-<a href="../pagina2/index.html" class="volver" aria-label="Volver">
-←
-</a>
+        <header class="encabezado">
 
-<h1>Agregar producto</h1>
+            <a href="../pagina2/index.html" class="volver" aria-label="Volver">
+                ←
+            </a>
 
-<div class="usuario" aria-label="Perfil de usuario">
-♙
-</div>
-</header>
+            <h1>Agregar producto</h1>
 
-<form class="formulario">
+            <div class="usuario" aria-label="Perfil de usuario">
+                ♙
+            </div>
 
-<section class="imagen-producto">
-<label for="foto">Imagen del producto</label>
+        </header>
 
-<label for="foto" class="subir-imagen">
-<span class="camara">◎</span>
-<span>Toca para subir foto</span>
-<small>JPG, PNG - Máx. 5MB</small>
-</label>
+        <form class="formulario">
 
-<input
-type="file"
-id="foto"
-accept="image/png, image/jpeg"
->
-</section>
+            <section class="imagen-producto">
 
-<div class="campo">
-<label for="nombre">Nombre de producto</label>
-<input
-type="text"
-id="nombre"
-placeholder="Nombre de venta"
-required
->
-</div>
+                <label for="foto">Imagen del producto</label>
 
-<div class="campo">
-<label for="descripcion">Descripción</label>
-<input
-type="text"
-id="descripcion"
-placeholder="Descripción de venta"
-required
->
-</div>
+                <label for="foto" class="subir-imagen">
+                    <span class="camara">◎</span>
+                    <span>Toca para subir foto</span>
+                    <small>JPG, PNG - Máx. 5MB</small>
+                </label>
 
-<div class="campo">
-<label for="elaboracion">Fecha de elaboración (Día que se hizo)</label>
-<input
-type="date"
-id="elaboracion"
-required
->
-</div>
+                <input
+                    type="file"
+                    id="foto"
+                    accept="image/png, image/jpeg"
+                >
 
-<div class="campo">
-<label for="vencimiento">Fecha de vencimiento</label>
-<input
-type="datetime-local"
-id="vencimiento"
-required
->
-<small class="aviso">⚠ Debe ser posterior a la fecha de elaboración.</small>
-</div>
+            </section>
 
-<div class="campo">
-<label for="precio">Precio</label>
-<input
-type="number"
-id="precio"
-placeholder="$ Precio"
-min="1"
-required
->
-</div>
+            <div class="campo">
 
-<div class="campo">
-<label for="stock">Cantidad / Stock</label>
-<input
-type="number"
-id="stock"
-placeholder="- Stock"
-min="1"
-required
->
-</div>
+                <label for="nombre">Nombre de producto</label>
 
-<button type="submit" class="publicar">
-Publicar
-</button>
+                <input
+                    type="text"
+                    id="nombre"
+                    placeholder="Nombre de venta"
+                    required
+                >
 
-</form>
+            </div>
 
-</main>
+            <div class="campo">
+
+                <label for="descripcion">Descripción</label>
+
+                <input
+                    type="text"
+                    id="descripcion"
+                    placeholder="Descripción de venta"
+                    required
+                >
+
+            </div>
+
+            <div class="campo">
+
+                <label for="elaboracion">
+                    Fecha de elaboración (Día que se hizo)
+                </label>
+
+                <input
+                    type="date"
+                    id="elaboracion"
+                    required
+                >
+
+            </div>
+
+            <div class="campo">
+
+                <label for="vencimiento">Fecha de vencimiento</label>
+
+                <input
+                    type="datetime-local"
+                    id="vencimiento"
+                    required
+                >
+
+                <small class="aviso">
+                    ⚠ Debe ser posterior a la fecha de elaboración.
+                </small>
+
+            </div>
+
+            <div class="campo">
+
+                <label for="precio">Precio</label>
+
+                <input
+                    type="number"
+                    id="precio"
+                    placeholder="$ Precio"
+                    min="1"
+                    required
+                >
+
+            </div>
+
+            <div class="campo">
+
+                <label for="stock">Cantidad / Stock</label>
+
+                <input
+                    type="number"
+                    id="stock"
+                    placeholder="- Stock"
+                    min="1"
+                    required
+                >
+
+            </div>
+
+            <button type="submit" class="publicar">
+                Publicar
+            </button>
+
+        </form>
+
+    </main>
 
 </body>
+
 </html>
