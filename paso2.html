@@ -62,4 +62,94 @@
         <label for="clave">Crea una contraseña</label>
         <input type="password" id="clave" name="clave" autocomplete="new-password"
                pattern="(?=.*[0-9])(?=.*[A-Z]).+"
-               title="Al menos 1 número y 1 mayúscula"
+               title="Al menos 1 número y 1 mayúscula" required>
+      </div>
+
+      <p class="ayuda">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+          <path fill="#000" d="M7 14a5 5 0 1 1 4.6-7H21v3h-2v2h-3v-2h-4.4A5 5 0 0 1 7 14zm0-7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" transform="rotate(-45 12 12) translate(2 2)"/>
+        </svg>
+        Contraseña segura: 1 número (mínimo) y 1 mayúscula (mínimo).
+      </p>
+
+      <div class="campo campo--direccion">
+        <label for="direccion">Agrega tu dirección</label>
+        <input type="text" id="direccion" name="direccion" autocomplete="street-address" required>
+      </div>
+
+      <p id="error" role="alert" style="color:#b00020; margin:8px 0;"></p>
+
+      <div class="acciones">
+        <button type="submit" class="boton" id="btnEnviar">
+          Siguiente
+          <svg viewBox="0 0 40 16" width="40" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 8h37M31 1l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+    </form>
+  </main>
+
+  <script>
+    const form = document.querySelector('.formulario');
+    const error = document.getElementById('error');
+    const btnEnviar = document.getElementById('btnEnviar');
+
+    function parsearFecha(texto) {
+      const m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(texto);
+      if (!m) return null;
+      const dia = Number(m[1]);
+      const mes = Number(m[2]);
+      let anio = 2000 + Number(m[3]);
+      let fecha = new Date(anio, mes - 1, dia);
+      if (fecha.getMonth() !== mes - 1 || fecha.getDate() !== dia) return null;
+      if (fecha > new Date()) {
+        anio -= 100;
+        fecha = new Date(anio, mes - 1, dia);
+        if (fecha.getMonth() !== mes - 1 || fecha.getDate() !== dia) return null;
+      }
+      return fecha;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      error.textContent = '';
+
+      const f = new FormData(form);
+      const fechaTexto = (f.get('nacimiento') || '').trim();
+      const clave = f.get('clave') || '';
+
+      if (!parsearFecha(fechaTexto)) {
+        error.textContent = 'La fecha de nacimiento debe tener el formato DD/MM/AA.';
+        return;
+      }
+      if (!/\d/.test(clave) || !/[A-Z]/.test(clave)) {
+        error.textContent = 'La contraseña necesita al menos 1 número y 1 mayúscula.';
+        return;
+      }
+
+      btnEnviar.disabled = true;
+      try {
+        const resp = await fetch('/registro', {
+          method: 'POST',
+          body: f
+        });
+        const data = await resp.json();
+
+        if (!resp.ok || !data.ok) {
+          error.textContent = data.error || 'No se pudo crear la cuenta. Probá de nuevo.';
+          btnEnviar.disabled = false;
+          return;
+        }
+
+        sessionStorage.removeItem('foto');
+        window.location.href = data.redirigir || 'bienvenida.html';
+      } catch (err) {
+        error.textContent = 'No se pudo conectar con el servidor.';
+        btnEnviar.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
